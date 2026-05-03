@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: multipagos-auth-db
+    environment:
+      POSTGRES_DB: multipagos_auth
+      POSTGRES_USER: multipagos
+      POSTGRES_PASSWORD: multipagos
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U multipagos -d multipagos_auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+    container_name: multipagos-auth-web
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SECRET_KEY: multipagos-auth-ddd-dev-secret-key
+      DEBUG: "true"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_ENGINE: postgres
+      DB_NAME: multipagos_auth
+      DB_USER: multipagos
+      DB_PASSWORD: multipagos
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+
+volumes:
+  postgres_data:
